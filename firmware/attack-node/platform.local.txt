@@ -1,0 +1,1 @@
+compiler.c.elf.extra_flags=-Wl,-zmuldefs
