@@ -1,6 +1,6 @@
 ## Current to-do list:
 
-- [ ] Adjust code to also send and capture disassociation frames (not just deauth)
+- [x] Adjust code to also send and capture disassociation frames (not just deauth)
 - [ ] Implement hardware LCD/OLED screen & breadboard Navigation Buttons
 
 ## Status
