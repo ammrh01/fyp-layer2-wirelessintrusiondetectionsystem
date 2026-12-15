@@ -1,51 +1,86 @@
 import time
 from scapy.all import sniff
-from scapy.layers.dot11 import Dot11
+from scapy.layers.dot11 import Dot11, RadioTap
 
 # Configuration variables
+INTERFACE_NAME = "wlan0"
 THRESHOLD = 20
 T_WINDOW = 5  # seconds
-INTERFACE_NAME = "wlan0"
 
-# List to keep track of deauth packet timestamps
-DEAUTH_TIMESTAMPS = []
+# Sliding window list storing tuples: (timestamp, rssi_dbm, frame_type)
+WINDOW_EVENTS = []
 
-def detect_deauth(packet):
-    global deauth_timestamps
+def extract_rssi(packet):
+    if packet.haslayer(RadioTap):
+        rssi = getattr(packet[RadioTap], "dBm_AntSignal", None)
+        if rssi is not None:
+            return int(rssi)
+    return None
 
-    # Check if the packet has an 802.11 (Wi-Fi) layer
+def detect_mgmt_flood(packet):
+    global WINDOW_EVENTS
+
     if packet.haslayer(Dot11):
-        # Type 0 = Management frame, Subtype 12 = Deauthentication
-        if packet.type == 0 and packet.subtype == 12:
+        # Type 0 = Management frame
+        # Subtype: 10 = Disassociation | Subtype: 12 = Deauthentication
+        if packet.type == 0 and packet.subtype in (10, 12):
             current_time = time.time()
+            frame_type = "DEAUTH" if packet.subtype == 12 else "DISASSOC"
+            rssi = extract_rssi(packet)
 
             # Add current packet's timestamp to our list
-            DEAUTH_TIMESTAMPS.append(current_time)
+            WINDOW_EVENTS.append((current_time, rssi, frame_type))
 
             # Remove timestamps that are older than our time window (t_window)
-            DEAUTH_TIMESTAMPS = [
-                t for t in DEAUTH_TIMESTAMPS if current_time - t <= T_WINDOW
+            WINDOW_EVENTS = [
+                t for t in WINDOW_EVENTS if current_time - t[0] <= T_WINDOW
             ]
 
-            COUNT = len(DEAUTH_TIMESTAMPS)
+            COUNT = len(WINDOW_EVENTS)
+            RSSI_DISPLAY = f"{rssi} dBm" if rssi is not None else "N/A"
 
             print(
-                f"[!] Deauth Packet Detected | Current window count: {COUNT}/{THRESHOLD}"
+                f"[!] {frame_type} Frame | RSSI: {RSSI_DISPLAY} | "
+                f"Window: {COUNT}/{THRESHOLD}"
             )
 
             # Check if count meets or exceeds threshold within the time window
             if COUNT >= THRESHOLD:
-                print(
-                    f"\n[ALERT] Potential Deauth Attack Detected! {COUNT} packets in {T_WINDOW} seconds!"
+                valid_rssi = [t[1] for t in WINDOW_EVENTS if t[1] is not None]
+
+                AVG_RSSI = (
+                    round(sum(valid_rssi) / len(valid_rssi), 2)
+                    if valid_rssi
+                    else None
                 )
-                print(f"    Target/Receiver: {packet.addr1}")
-                print(f"    Source/Sender:    {packet.addr2}")
-                print(f"    BSSID:            {packet.addr3}")
-                print("-" * 40)
+
+                avg_rssi_display = (
+                    f"{AVG_RSSI} dBm" if AVG_RSSI is not None else "N/A"
+                )
+
+                DEAUTH_CNT = sum(1 for t in WINDOW_EVENTS if t[2] == "DEAUTH")
+                DISASSOC_CNT = sum(1 for t in WINDOW_EVENTS if t[2] == "DISASSOC")
+
+                print("\n" + "-" * 50)
+
+                print(
+                    f"[ALERT] Layer-2 DoS Flood Detected: "
+                    f"({COUNT} frames in {T_WINDOW}s)"
+                )
+                print(f"    Breakdown:           {DEAUTH_CNT} Deauth | {DISASSOC_CNT} Disassoc")
+                print(f"    Target/Receiver:     {packet.addr1}")
+                print(f"    Source/Sender:       {packet.addr3}")
+                print(f"    Average Signal RSSI: {avg_rssi_display}")
+                print("-" * 50 + "\n")
                 # Optional: clear timestamps after alert to avoid spamming alerts every single packet
-                deauth_timestamps.clear()
+                WINDOW_EVENTS.clear()
 
 
-# Start sniffing. Change "wlan0mon" to your monitor-mode interface.
-print("Listening for Deauth packets... (Press Ctrl+C to stop)")
-sniff(iface=INTERFACE_NAME, prn=detect_deauth, store=False)
+if __name__ == "__main__":
+    print(f"Listening for Deauth (12) & Disassoc (10) frames on {INTERFACE_NAME}...")
+    print("Press Ctrl+C to stop.\n")
+    sniff(
+        iface=INTERFACE_NAME,
+        filter="type mgt subtype deauth or type mgt subtype disassoc",
+        prn=detect_mgmt_flood,
+        store=False)
