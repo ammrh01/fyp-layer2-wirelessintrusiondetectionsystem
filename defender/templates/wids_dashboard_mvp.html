@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WIDS SENTRY</title>
+  <style>
+    :root {
+      --header-bg: #1c3557;
+      --header-text: #ffffff;
+      --bg: #f2f4f7;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --subtle-bg: #f8fafc;
+      --console-bg: #0f172a;
+      --console-text: #e2e8f0;
+      --pill-green: #22a06b;
+      --pill-red: #dc2626;
+      --pill-amber: #d97706;
+      --accent: #1c3557;
+      --btn-bg: #ffffff;
+      --btn-border: #cbd5e1;
+      --btn-hover: #f1f5f9;
+      --danger: #dc2626;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --header-bg: #0d1b2a;
+      --header-text: #f8fafc;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --subtle-bg: #0f172a;
+      --console-bg: #0b1120;
+      --console-text: #e2e8f0;
+      --accent: #2563eb;
+      --btn-bg: #1e293b;
+      --btn-border: #475569;
+      --btn-hover: #334155;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      font-size: 1.05rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--pill-green);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .status-pill.offline { background: var(--pill-red); }
+    .status-pill.pending { background: var(--pill-amber); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .header-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+    main {
+      max-width: 1280px;
+      margin: 24px auto;
+      padding: 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .card-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .btn {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--btn-border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--btn-hover); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: transparent;
+    }
+    .btn-danger:hover {
+      background: rgba(220, 38, 38, 0.08);
+    }
+
+    .console-body {
+      background: var(--console-bg);
+      color: var(--console-text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      padding: 16px 20px;
+      height: 240px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 18px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    th {
+      background: var(--subtle-bg);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    .card-footer {
+      padding: 10px 20px;
+      border-top: 1px solid var(--card-border);
+      background: var(--subtle-bg);
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Slide-over drawer */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 40;
+    }
+    .overlay.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: 340px;
+      max-width: 92vw;
+      background: var(--card-bg);
+      border-left: 1px solid var(--card-border);
+      box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .setting-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .segmented {
+      display: flex;
+      border: 1px solid var(--btn-border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .segmented button {
+      flex: 1;
+      border: none;
+      background: var(--btn-bg);
+      color: var(--text);
+      padding: 7px 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      border-right: 1px solid var(--btn-border);
+    }
+    .segmented button:last-child { border-right: none; }
+    .segmented button.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .info-box {
+      background: var(--subtle-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .feedback {
+      font-size: 0.78rem;
+      color: var(--pill-green);
+      min-height: 1.1em;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>WIDS SENTRY</span>
+      <span id="statusBadge" class="status-pill">ONLINE (wlan0)</span>
+    </div>
+    <div class="header-actions">
+      <button id="openSettingsBtn" class="header-btn">Settings</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <span class="card-title">Defender Console</span>
+          <span id="consoleMeta" class="card-meta"> · live stdout</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="pauseBtn" class="btn">Pause</button>
+          <button id="clearConsoleBtn" class="btn">Clear View</button>
+        </div>
+      </div>
+      <div id="consoleOutput" class="console-body">Connecting to defender subprocess...</div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">Incident Log (SQLite)</span>
+        <button id="refreshNowBtn" class="btn">Refresh Now</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Timestamp</th>
+              <th>Target BSSID</th>
+              <th>Source MAC</th>
+              <th>Frames</th>
+              <th>Avg RSSI</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="incidentBody">
+            <tr><td colspan="7" style="color:var(--muted);">Loading incidents...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer">
+        <span id="incidentCount">0 Incidents Logged | wids_forensics.db</span>
+        <span id="lastUpdated">Last updated: --</span>
+      </div>
+    </section>
+  </main>
+
+  <div id="overlay" class="overlay"></div>
+  <aside id="settingsDrawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <span class="card-title">Settings & Utilities</span>
+      <button id="closeSettingsBtn" class="btn">Close</button>
+    </div>
+    <div class="drawer-body">
+      <div class="setting-group">
+        <span class="setting-label">Appearance</span>
+        <div class="segmented" id="themeToggle">
+          <button data-theme="light">Light</button>
+          <button data-theme="dark">Dark</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Auto-Refresh Interval</span>
+        <div class="segmented" id="intervalToggle">
+          <button data-ms="2000">2s</button>
+          <button data-ms="5000">5s</button>
+          <button data-ms="10000">10s</button>
+          <button data-ms="0">Off</button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">System Status (Read-Only)</span>
+        <div class="info-box">
+          <div class="info-row"><span>Interface</span><span id="infoInterface" class="mono">wlan0</span></div>
+          <div class="info-row"><span>Process</span><span id="infoPid" class="mono">--</span></div>
+          <div class="info-row"><span>Telegram</span><span class="status-pill">Active</span></div>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">Utilities</span>
+        <a href="/api/incidents/export" class="btn" style="text-align:center; text-decoration:none;">Export incidents.csv</a>
+        <button id="clearLogsBtn" class="btn btn-danger">Clear Test Logs</button>
+        <div id="confirmClear" style="display:none; gap:8px;">
+          <button id="confirmClearYes" class="btn btn-danger" style="flex:1;">Confirm Delete</button>
+          <button id="confirmClearNo" class="btn" style="flex:1;">Cancel</button>
+        </div>
+        <span id="feedbackMsg" class="feedback"></span>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const root = document.documentElement;
+    const drawer = document.getElementById("settingsDrawer");
+    const overlay = document.getElementById("overlay");
+    const consoleOutput = document.getElementById("consoleOutput");
+    const incidentBody = document.getElementById("incidentBody");
+    const incidentCount = document.getElementById("incidentCount");
+    const lastUpdated = document.getElementById("lastUpdated");
+    const statusBadge = document.getElementById("statusBadge");
+    const feedbackMsg = document.getElementById("feedbackMsg");
+
+    let refreshMs = 2000;
+    let pollTimer = null;
+    let consolePaused = false;
+
+    function setTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      localStorage.setItem("wids_theme", theme);
+      document.querySelectorAll("#themeToggle button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.theme === theme);
+      });
+    }
+
+    setTheme(localStorage.getItem("wids_theme") || "light");
+
+    document.querySelectorAll("#themeToggle button").forEach((btn) => {
+      btn.addEventListener("click", () => setTheme(btn.dataset.theme));
+    });
+
+    function openDrawer() {
+      drawer.classList.add("open");
+      overlay.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+    }
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      overlay.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("openSettingsBtn").addEventListener("click", openDrawer);
+    document.getElementById("closeSettingsBtn").addEventListener("click", closeDrawer);
+    overlay.addEventListener("click", closeDrawer);
+
+    function showFeedback(msg) {
+      feedbackMsg.textContent = msg;
+      setTimeout(() => { feedbackMsg.textContent = ""; }, 3000);
+    }
+
+    function setIntervalMs(ms) {
+      refreshMs = ms;
+      if (pollTimer) clearInterval(pollTimer);
+      if (refreshMs > 0) {
+        pollTimer = setInterval(refreshAll, refreshMs);
+      }
+      document.querySelectorAll("#intervalToggle button").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.ms) === ms);
+      });
+    }
+
+    document.querySelectorAll("#intervalToggle button").forEach((btn) => {
+      btn.addEventListener("click", () => setIntervalMs(Number(btn.dataset.ms)));
+    });
+
+    document.getElementById("pauseBtn").addEventListener("click", (e) => {
+      consolePaused = !consolePaused;
+      e.target.textContent = consolePaused ? "Resume" : "Pause";
+    });
+
+    document.getElementById("clearConsoleBtn").addEventListener("click", async () => {
+      consoleOutput.textContent = "";
+      try { await fetch("/api/logs/clear", { method: "POST" }); } catch (_) {}
+    });
+
+    document.getElementById("refreshNowBtn").addEventListener("click", refreshAll);
+
+    const clearLogsBtn = document.getElementById("clearLogsBtn");
+    const confirmClear = document.getElementById("confirmClear");
+    clearLogsBtn.addEventListener("click", () => {
+      clearLogsBtn.style.display = "none";
+      confirmClear.style.display = "flex";
+    });
+    document.getElementById("confirmClearNo").addEventListener("click", () => {
+      confirmClear.style.display = "none";
+      clearLogsBtn.style.display = "block";
+    });
+    document.getElementById("confirmClearYes").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/incidents/clear", { method: "POST" });
+        if (res.ok) showFeedback("Test logs cleared.");
+      } catch (_) {
+        showFeedback("Could not clear logs.");
+      }
+      confirmClear.style.display = "none";
+      clearLogsBtn.style.display = "block";
+      refreshAll();
+    });
+
+    function badgeClass(status) {
+      const s = String(status || "").toUpperCase();
+      if (s === "SENT" || s === "DISPATCHED") return "status-pill";
+      if (s.includes("FAIL")) return "status-pill offline";
+      return "status-pill pending";
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch("/api/status");
+        if (!res.ok) return;
+        const data = await res.json();
+        const iface = data.interface || "wlan0";
+        document.getElementById("infoInterface").textContent = iface;
+        document.getElementById("infoPid").textContent = data.defender_pid ? `PID ${data.defender_pid}` : "Stopped";
+        if (data.running === false || data.defender_running === false) {
+          statusBadge.textContent = "OFFLINE";
+          statusBadge.className = "status-pill offline";
+        } else {
+          statusBadge.textContent = `ONLINE (${iface})`;
+          statusBadge.className = "status-pill";
+        }
+      } catch (_) {}
+    }
+
+    async function fetchLogs() {
+      if (consolePaused) return;
+      try {
+        const res = await fetch("/api/logs");
+        if (!res.ok) return;
+        const data = await res.json();
+        const lines = Array.isArray(data) ? data : (data.logs || []);
+        if (lines.length) {
+          const atBottom = consoleOutput.scrollHeight - consoleOutput.scrollTop <= consoleOutput.clientHeight + 24;
+          consoleOutput.textContent = lines.join("\n");
+          if (atBottom) consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+      } catch (_) {}
+    }
+
+    async function fetchIncidents() {
+      try {
+        const res = await fetch("/api/incidents");
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows = Array.isArray(data) ? data : (data.incidents || []);
+        incidentCount.textContent = `${rows.length} Incident${rows.length === 1 ? "" : "s"} Logged | wids_forensics.db`;
+        lastUpdated.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+
+        if (!rows.length) {
+          incidentBody.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">No incidents logged yet.</td></tr>`;
+          return;
+        }
+
+        incidentBody.innerHTML = rows.map((r) => `
+          <tr>
+            <td class="mono">${r.incident_id ?? ""}</td>
+            <td class="mono">${r.timestamp ?? ""}</td>
+            <td class="mono">${r.target_bssid ?? "UNKNOWN"}</td>
+            <td class="mono">${r.src_mac_address ?? "UNKNOWN"}</td>
+            <td>${r.frame_count ?? 0}</td>
+            <td class="mono">${r.avg_rssi_dbm ?? "0"} dBm</td>
+            <td><span class="${badgeClass(r.alert_status)}">${r.alert_status ?? "PENDING"}</span></td>
+          </tr>
+        `).join("");
+      } catch (_) {}
+    }
+
+    function refreshAll() {
+      fetchStatus();
+      fetchLogs();
+      fetchIncidents();
+    }
+
+    setIntervalMs(2000);
+    refreshAll();
+  </script>
+</body>
+</html>
