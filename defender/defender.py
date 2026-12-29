@@ -12,7 +12,7 @@ THRESHOLD = 20
 T_WINDOW = 5  # seconds
 DB_NAME = "wids_forensics.db"
 
-TG_BTOKEN = os.getenv("TG_BTOKEN", "9043221339:AAGzqzC2KcB7PrYdNjOkTKdEGwrh9YH2dVI")
+TG_BTOKEN = os.getenv("TG_BTOKEN", "9142283054:AAFcpxbdcrUK_6EOrAcIeF8TfGWRZc7eRA0")
 TG_CID = os.getenv("TG_CID", "936636471")
 
 # Sliding window list storing tuples: (timestamp, rssi_dbm, frame_type)
